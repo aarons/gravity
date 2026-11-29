@@ -1,4 +1,4 @@
 {
   "title": "Gravity",
-  "description": "Os encontros caem e formam uma pilha e podem ser concluídos em qualquer ordem. Após 15 encontros (número configurável), o chefe é desbloqueado. Divirta-se!\n\nObservação: o suporte ao modo multijogador ainda está sendo aprimorado. Se tiver algum problema, por favor, me avise. Detalhes sobre como reproduzir o erro são sempre bem-vindos, mas sem pressão: só avisar que algo deu errado já ajuda.\n\nO texto em inglês é a fonte original, e estas traduções foram feitas por IA. Correções e melhorias são sempre bem-vindas!"
+  "description": "Os encontros caem formando uma pilha e podem ser concluídos em qualquer ordem. Após 15 encontros (número configurável), o chefe é desbloqueado. Divirta-se!\n\nFeito para funcionar nas versões estável e beta do jogo.\n\nO texto em inglês é a fonte original, e estas traduções foram feitas por IA. Correções e melhorias são sempre bem-vindas!"
 }

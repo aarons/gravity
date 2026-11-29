@@ -1,6 +1,6 @@
 {
   "visibility": "public",
-  "changeNote": "1.3.1\n\nFixed an error when starting a run on game beta v0.113.1, while retaining compatibility with older supported game versions.\n\n────────────────────\n\n修复了在游戏测试版 v0.113.1 中开始冒险时发生的错误，并保留对已支持的旧版本游戏的兼容性。",
+  "changeNote": "1.3.2\n\nUpdated the mod description and its translations to clarify support for stable and beta game branches.\n\n────────────────────\n\n更新了模组介绍及其翻译，明确支持游戏的稳定版和测试版。",
   "tags": [],
   "dependencies": [],
   "contentDescriptors": []
