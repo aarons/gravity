@@ -29,7 +29,7 @@ internal static class LobbyLifecycleTests
     {
         cachePath = Path.Combine(Path.GetTempPath(), $"gravity-run-settings-{Guid.NewGuid()}.json");
         var fixture = new Harmony("Gravity.LobbyLifecycleFixture");
-        fixture.Patch(AccessTools.PropertyGetter(typeof(GravityRunSettingsCache), "CachePath"),
+        fixture.Patch(AccessTools.Method(typeof(GravityStorage), "LegacyPath"),
             prefix: new HarmonyMethod(typeof(LobbyLifecycleTests), nameof(CacheLocation)));
         fixture.Patch(AccessTools.Method(typeof(GravitySettingsSync), "ShowWarning"),
             prefix: new HarmonyMethod(typeof(LobbyLifecycleTests), nameof(RecordWarning)));

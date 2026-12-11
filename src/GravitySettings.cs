@@ -4,7 +4,7 @@ namespace Gravity;
 
 internal static class GravitySettings
 {
-    private const string Path = "user://gravity.cfg";
+    private const string Path = "gravity.cfg";
     public static bool Enabled { get; set; } = true;
     public const int DefaultHue = 43;
     public const int DefaultPulsePercent = 25;
@@ -60,7 +60,7 @@ internal static class GravitySettings
     public static void Load()
     {
         using var config = new ConfigFile();
-        var error = config.Load(Path);
+        var error = GravityStorage.LoadConfig(config, Path);
         if (error == Error.FileNotFound) return;
         if (error != Error.Ok) { GD.PushWarning($"[Gravity] Could not load settings: {error}"); return; }
         int ReadInt(string key, int fallback, int min, int max)
@@ -93,7 +93,7 @@ internal static class GravitySettings
         config.SetValue("settings", "encounter_mode", (int)Mode);
         config.SetValue("settings", "custom_encounters", CustomEncounterCount);
         config.SetValue("settings", "lock_encounters_after_boss_unlock", LockEncountersAfterBossUnlock);
-        var error = config.Save(Path);
+        var error = GravityStorage.SaveConfig(config, Path);
         if (error != Error.Ok) GD.PushWarning($"[Gravity] Could not save settings: {error}");
         return error;
     }

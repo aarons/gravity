@@ -46,7 +46,12 @@ with the run when saving, loading, or reconnecting; no Gravity modifier is neede
 The custom-run switch also supports scrolling character lists added by BaseLib.
 
 Open **Mods → Gravity** to configure new runs. If installed, BaseLib and RitsuLib
-also provide access through their mod-settings panels.
+also open the same Gravity controls from their mod-settings panels.
+
+On beta v0.115.0, Gravity uses the game's mod storage for preferences, viewed
+maps, and remembered co-op settings. The first time each file is needed, Gravity
+copies existing data into the new store. Older game versions use the original
+files, so later preference changes stay with the storage used by that branch.
 
 - **Boss requirement:** Choose none, the default 15, all encounters, or a custom
   count from 0–999. A count above the available encounters requires visiting them all.

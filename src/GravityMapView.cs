@@ -90,7 +90,7 @@ internal sealed class GravityMapView
         _key = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(identity)));
         if (!_loaded)
         {
-            ViewedMaps.Load("user://gravity_viewed_maps.cfg");
+            GravityStorage.LoadConfig(ViewedMaps, "gravity_viewed_maps.cfg");
             _loaded = true;
         }
         _progressDisplay = new GravityProgressDisplay(_nodes.Select((node, i) =>
@@ -172,7 +172,7 @@ internal sealed class GravityMapView
         _progressDisplay.UpdatePositions();
         ViewedMaps.SetValue("viewed", _key, true);
         // This is presentation state only; encounter progress is in the normal run save.
-        var error = ViewedMaps.Save("user://gravity_viewed_maps.cfg");
+        var error = GravityStorage.SaveConfig(ViewedMaps, "gravity_viewed_maps.cfg");
         if (error != Error.Ok) GD.PushWarning($"[Gravity] Could not save viewed map state: {error}");
     }
 

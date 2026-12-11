@@ -119,8 +119,11 @@ def status(session):
     for role, player in manifest["players"].items():
         user_dir = Path(player["userdata"])
         print(f"\n{role} (ID {player['id']}): {user_dir}")
-        print((user_dir / "gravity.cfg").read_text().strip())
-        cache = user_dir / "gravity_run_settings.json"
+        account = user_dir / "default" / str(player["id"])
+        def storage_file(name):
+            return next(account.glob(f"mod_data/gravity-*/data/{name}"), user_dir / name)
+        print(storage_file("gravity.cfg").read_text().strip())
+        cache = storage_file("gravity_run_settings.json")
         print("Remembered host settings: " + (cache.read_text() if cache.exists() else "not received yet"))
         for save in user_dir.glob("default/*/modded/profile*/saves/current_run_mp.save"):
             data = json.loads(save.read_text())

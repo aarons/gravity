@@ -3,6 +3,7 @@ using System.Reflection;
 using System.Runtime.CompilerServices;
 using System.Runtime.Loader;
 using Godot;
+using HarmonyLib;
 using Gravity;
 
 internal static class OptionalSettingsTests
@@ -34,7 +35,7 @@ internal static class OptionalSettingsTests
             if (name == "BaseLib")
             {
                 var type = assembly.GetType("BaseLib.Config.ModConfig", true)!;
-                CheckAdapter(type);
+                CheckAdapter(assembly.GetType("BaseLib.Config.SimpleModConfig", true)!);
                 Check(assembly.GetType("BaseLib.Config.ModConfigRegistry", true)!
                     .GetMethod("Register", [typeof(string), type]) != null, "Missing BaseLib registration API");
             }
@@ -63,17 +64,21 @@ internal static class OptionalSettingsTests
 
     private static void CheckAdapter(Type baseType)
     {
-        var adapter = GravityOptionalSettings.BuildBaseLibAdapter(baseType);
-        var called = false;
-        adapter.GetField("BuildUi")!.SetValue(null, (Action<Control>)(_ => called = true));
-        // Skip BaseLib's disk-writing constructor and native Godot UI creation.
-        var instance = RuntimeHelpers.GetUninitializedObject(adapter);
-        Check((bool)baseType.GetMethod("VisibleInModList")!.Invoke(instance, null)!,
-            "Custom settings must be visible without BaseLib-managed properties");
-        baseType.GetMethod("SetupConfigUI")!.Invoke(instance, [null]);
-        Check(called, "BaseLib virtual UI callback must dispatch to Gravity");
-        Check(!adapter.GetProperties().Any(p => p.GetMethod?.IsStatic == true),
-            "BaseLib must not maintain a second set of Gravity preferences");
+        var harmony = new Harmony("Gravity.BaseLibFixture");
+        var config = RuntimeHelpers.GetUninitializedObject(baseType);
+        try
+        {
+            GravityOptionalSettings.PatchBaseLibConfig(config, harmony);
+            Check((bool)baseType.GetMethod("VisibleInModList")!.Invoke(config, null)!,
+                "Gravity must appear in BaseLib's list");
+            if (baseType == typeof(TestModConfig))
+            {
+                var other = new TestModConfig();
+                other.SetupConfigUI(null!);
+                Check(!other.VisibleInModList() && other.SetupCalled, "Other settings pages must keep their own behavior");
+            }
+        }
+        finally { harmony.UnpatchAll(harmony.Id); }
     }
 
     private static void Check(bool condition, string message)
@@ -82,10 +87,11 @@ internal static class OptionalSettingsTests
     }
 }
 
-public abstract class TestModConfig
+public class TestModConfig
 {
-    protected TestModConfig() { }
-    public TestModConfig(string filename) { }
-    public abstract void SetupConfigUI(Control host);
+    public bool SetupCalled;
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public virtual void SetupConfigUI(Control host) => SetupCalled = true;
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public virtual bool VisibleInModList() => false;
 }

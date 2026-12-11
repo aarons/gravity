@@ -31,7 +31,7 @@ the run. There is no separate acknowledgment or retry protocol. Failure tests
 withhold or alter settings; they do not simulate normal packet loss.
 
 Missing or invalid host settings let the native flow continue with a fixed local
-snapshot. Load/rejoin first tries `user://gravity_run_settings.json`, matched by
+snapshot. Load/rejoin first tries `gravity_run_settings.json` in Gravity’s storage, matched by
 host and seed; otherwise, current preferences are captured. New runs always use
 fresh settings. Each fallback logs and, with connection context, attempts one
 warning per connection; skipped or failed popups are not retried.
@@ -154,8 +154,11 @@ If the game reports that Gravity failed to initialize, inspect the exception in
 Gravity's BaseLib and RitsuLib settings adapters register at main-menu initialization
 without compile-time dependencies on either library. If an optional API is incompatible,
 the adapter logs a warning and the native Mods panel remains available. Gravity's
-preferences live in `user://gravity.cfg`; BaseLib may also create an empty adapter
-config file.
+preferences live in `gravity.cfg` in ModStorage on v0.115.0 or in `user://` on
+older games. BaseLib uses its existing SimpleModConfig class. Two Harmony
+prefixes select Gravity’s registered instance for visibility and custom UI.
+Set `GRAVITY_TEST_BASELIB_PANEL=1` for the native run-setup fixture with
+BaseLib installed to exercise that registry entry and its controls.
 
 Set `GRAVITY_BASELIB_DLL` and/or `GRAVITY_RITSULIB_DLL` when running the integration
 harness to check their local API contracts. For RitsuLib's multi-version distribution,

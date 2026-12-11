@@ -43,9 +43,25 @@ public static class RunSetupTests
                 var resumed = RunState.FromSerializable(saved);
                 Require(GravityRunSettings.GetSnapshot(resumed).Disabled, "Process restart enabled Gravity");
                 Require(!GravityRules.Applies(resumed), "Process restart changed map rules");
-                GD.Print("RUN SETUP TEST PASS disabled disk restore after process restart");
+                Require(GravityRunSettingsCache.Read(1, "STORAGE_TEST") == new GravitySettingsSnapshot(7, true),
+                    "Process restart lost remembered co-op settings");
+                GD.Print("RUN SETUP TEST PASS disabled disk restore and remembered co-op settings after process restart");
                 tree.Quit();
                 return;
+            }
+            if (System.Environment.GetEnvironmentVariable("GRAVITY_TEST_BASELIB_PANEL") == "1")
+            {
+                var library = AppDomain.CurrentDomain.GetAssemblies().Single(a => a.GetName().Name == "BaseLib");
+                var registry = library.GetType("BaseLib.Config.ModConfigRegistry", true)!;
+                var config = registry.GetMethods().Single(m => m.Name == "Get" && !m.IsGenericMethod)
+                    .Invoke(null, ["Gravity"]) ?? throw new Exception("Gravity missing from BaseLib");
+                var host = new VBoxContainer();
+                menu.AddChild(host);
+                config.GetType().GetMethod("SetupConfigUI")!.Invoke(config, [host]);
+                Require(host.FindChildren("*", "CheckBox", true, false).Count > 0,
+                    "BaseLib did not open Gravity's encounter settings");
+                host.QueueFree();
+                GD.Print("BASELIB PANEL TEST PASS");
             }
             var screen = menu.SubmenuStack.GetSubmenuType<NCustomRunScreen>();
             var portraits = (Control)AccessTools.Field(typeof(NCustomRunScreen), "_charButtonContainer").GetValue(screen)!;
@@ -89,6 +105,7 @@ public static class RunSetupTests
             var restored = RunState.FromSerializable(rewritten);
             Require(GravityRunSettings.GetSnapshot(restored).Disabled, "Disk resume enabled Gravity");
             Require(!GravityRules.Applies(restored), "Resumed run changed map rules");
+            GravityRunSettingsCache.Store(1, "STORAGE_TEST", new GravitySettingsSnapshot(7, true));
             GD.Print("RUN SETUP TEST PASS custom screen, scrolling portraits, reopening, disabled startup and disk restore");
             tree.Quit();
         }

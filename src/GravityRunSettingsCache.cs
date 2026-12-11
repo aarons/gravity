@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Godot;
 
 namespace Gravity;
 
@@ -8,14 +7,15 @@ namespace Gravity;
 internal static class GravityRunSettingsCache
 {
     private sealed record CachedRun(ulong Host, string Seed, GravitySettingsSnapshot Settings);
-    private static string CachePath => ProjectSettings.GlobalizePath("user://gravity_run_settings.json");
+    private const string CacheName = "gravity_run_settings.json";
 
     internal static GravitySettingsSnapshot? Read(ulong host, string seed)
     {
         try
         {
-            if (!File.Exists(CachePath)) return null;
-            var run = JsonSerializer.Deserialize<CachedRun>(File.ReadAllText(CachePath));
+            var text = GravityStorage.Read(CacheName);
+            if (text == null) return null;
+            var run = JsonSerializer.Deserialize<CachedRun>(text);
             return run is { Settings.IsValid: true } && run.Host == host && run.Seed == seed
                 ? run.Settings : null;
         }
@@ -30,7 +30,7 @@ internal static class GravityRunSettingsCache
     {
         try
         {
-            File.WriteAllText(CachePath, JsonSerializer.Serialize(new CachedRun(host, seed, snapshot)));
+            GravityStorage.Write(CacheName, JsonSerializer.Serialize(new CachedRun(host, seed, snapshot)));
         }
         catch (Exception error)
         {
