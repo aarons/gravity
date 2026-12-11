@@ -14,10 +14,8 @@ internal static class GravityRules
         DisplayedBosses.Add(map, points.Where(point => point.PointType == MapPointType.Boss).ToList());
     }
 
-    // Leave small special-purpose maps, such as single-room debug maps, unchanged.
-    public static bool Applies(IRunState? run) => run is RunState state
-        && !GravityRunSettings.GetSnapshot(state).Disabled
-        && Encounters(run.Map).Take(15).Count() == 15;
+    public static bool Applies(IRunState? run) => run is RunState { Map: not null } state
+        && !GravityRunSettings.GetSnapshot(state).Disabled;
 
     public static IEnumerable<MapPoint> Encounters(ActMap map) => map.GetAllMapPoints()
         // The opening combat before Neow unlocks lives outside the map grid.

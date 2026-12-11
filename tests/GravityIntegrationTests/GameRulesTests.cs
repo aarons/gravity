@@ -138,7 +138,36 @@ internal static class GameRulesTests
         Console.WriteLine("Passed encounter tooltip and map-marker API compatibility checks.");
         VerifyResumedReveal();
         VerifyOpeningCombat();
+        VerifySmallMaps();
         Console.WriteLine("Passed real-game travel, opening-combat progression and room-history checks using the installed patches.");
+    }
+
+    private static void VerifySmallMaps()
+    {
+        var singleRoom = SettingsTests.NewState();
+        singleRoom.Map = new MockSinglePointActMap();
+        GravityRunSettings.Set(singleRoom, 15);
+        Check(MapTravel.GetTravelablePointsFrom(singleRoom, singleRoom.Map.StartingMapPoint)
+            .Select(p => p.coord).SequenceEqual([singleRoom.Map.StartingMapPoint.coord]), "Gravity must support single-room maps");
+
+        foreach (var count in new[] { 0, 1, 14 })
+        {
+            var run = SettingsTests.NewState();
+            var map = new TestMap(count);
+            run.Map = map;
+            GravityRunSettings.Set(run, 15, true);
+            Check(GravityRules.Applies(run), "Enabled Gravity must apply on small maps");
+            run.AddVisitedMapCoord(map.StartingMapPoint.coord);
+            var encounters = GravityRules.Encounters(map).ToArray();
+            Check(encounters.Length == count && GravityRules.Progress(run).RequiredEncounters == count,
+                "The boss requirement must fit the small map");
+            if (count > 0)
+                Check(MapTravel.GetTravelablePointsFrom(run, map.StartingMapPoint).ToHashSet().SetEquals(encounters),
+                    "Every encounter on a small map must be reachable after the Ancient");
+            foreach (var point in encounters) run.AddVisitedMapCoord(point.coord);
+            Check(MapTravel.GetTravelablePointsFrom(run, run.CurrentMapPoint!).SequenceEqual([map.BossMapPoint]),
+                "Clearing a small map must unlock the first boss");
+        }
     }
 
     private static void VerifyOpeningCombat()
@@ -190,8 +219,6 @@ internal static class GameRulesTests
             }
             run.AddVisitedMapCoord(run.Map.BossMapPoint.coord);
             Check(!MapTravel.GetTravelablePointsFrom(run, run.Map.BossMapPoint).Any(), "The boss must end the early map");
-            run.Map = new MockSinglePointActMap();
-            Check(!GravityRules.Applies(run), "Single-room debug maps must retain normal behavior");
         }
     }
 
@@ -239,12 +266,12 @@ internal static class GameRulesTests
         public override MapPoint? SecondBossMapPoint { get; } = new(2, 17) { PointType = MapPointType.Boss };
         public MapPoint ThirdBoss { get; } = new(2, 18) { PointType = MapPointType.Boss };
         public override MapPoint? GetPoint(MapCoord coord) => coord == ThirdBoss.coord ? ThirdBoss : base.GetPoint(coord);
-        public TestMap()
+        public TestMap(int encounterCount = 60)
         {
             BossMapPoint.AddChildPoint(SecondBossMapPoint!);
             SecondBossMapPoint!.AddChildPoint(ThirdBoss);
             for (var col = 0; col < 4; col++)
-                for (var row = 1; row < 16; row++)
+                for (var row = 1; row < 16 && col * 15 + row <= encounterCount; row++)
                     Grid[col, row] = new MapPoint(col, row) { PointType = MapPointType.Monster };
         }
     }

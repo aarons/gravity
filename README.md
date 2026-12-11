@@ -71,7 +71,7 @@ These settings include live previews, save automatically, and remain personal in
 ## Compatibility
 
 Start a fresh run with Gravity enabled and use the same Gravity version for all
-co-op players. Maps with fewer than 15 encounters retain their normal behavior.
+co-op players. Gravity applies to maps of any size.
 
 Mods that replace map travel or draw route overlays may conflict. The original
 map graph remains available to game content, so effects based on its rows or paths

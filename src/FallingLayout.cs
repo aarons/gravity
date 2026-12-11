@@ -12,8 +12,8 @@ internal static class FallingLayout
     public static Vector2[][] Simulate(IReadOnlyList<Body> bodies, float left, float right, float floor)
     {
         // Bosses have separate landing rows; they never collide with or weigh down the pile.
-        var pileIndices = Enumerable.Range(0, bodies.Count).Where(i => !bodies[i].Boss).ToArray();
-        var bossIndices = Enumerable.Range(0, bodies.Count).Where(i => bodies[i].Boss).ToArray();
+        var pileIndices = Enumerable.Range(0, bodies.Count).Where(i => bodies[i].Anchored || !bodies[i].Boss).ToArray();
+        var bossIndices = Enumerable.Range(0, bodies.Count).Where(i => !bodies[i].Anchored && bodies[i].Boss).ToArray();
         var pile = pileIndices.Select(i => bodies[i]).ToArray();
         var pileFrames = SimulatePile(pile, left, right, floor);
         if (bossIndices.Length == 0) return pileFrames;
