@@ -151,20 +151,18 @@ If the game reports that Gravity failed to initialize, inspect the exception in
 
 ## Optional mod integrations
 
-Gravity's BaseLib and RitsuLib settings adapters register at main-menu initialization
-without compile-time dependencies on either library. If an optional API is incompatible,
-the adapter logs a warning and the native Mods panel remains available. Gravity's
-preferences live in `gravity.cfg` in ModStorage on v0.115.0 or in `user://` on
-older games. The BaseLib adapter creates a `ModConfig` subclass in the `Gravity`
-namespace because BaseLib uses the root namespace to identify settings pages.
+Gravity registers its RitsuLib settings page at main-menu initialization without
+a compile-time dependency. If the API is incompatible, Gravity logs a warning and
+the native Mods panel remains available. Gravity does not register a BaseLib
+settings page. Preferences live in `gravity.cfg` in ModStorage on v0.115.0 or
+in `user://` on older games.
 
 Set `GRAVITY_TEST_BASELIB_PANEL=1` for the native run-setup fixture with BaseLib
-installed. It opens BaseLib’s configuration menu, selects Gravity, edits the
-custom encounter count, switches to BaseLib’s own controls, and checks the
-edited value after closing and reopening the menu.
+installed. It opens BaseLib’s configuration menu twice, checks that Gravity has
+no entry there, and verifies that BaseLib’s own controls work.
 
-Set `GRAVITY_BASELIB_DLL` and/or `GRAVITY_RITSULIB_DLL` when running the integration
-harness to check their local API contracts. For RitsuLib's multi-version distribution,
+Set `GRAVITY_RITSULIB_DLL` when running the integration harness to check
+RitsuLib’s local API contract. For its multi-version distribution,
 use the DLL under `compat/<game-version>/` and keep its companion `shared/` directory.
 
 Set `GRAVITY_BETTEREXPERIENCE_DLL` to check BetterExperience's linked-boss map discovery

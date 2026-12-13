@@ -112,45 +112,24 @@ public static class RunSetupTests
         var buttonType = library.GetType("BaseLib.Config.UI.NModListButton", true)!;
         var title = buttonType.GetProperty("ModName")!;
         var tree = menu.GetTree();
-        var screen = menu.SubmenuStack.PushSubmenuType(submenuType);
-        await Frames(tree);
-
-        void SelectEntry(string name)
+        for (var attempt = 0; attempt < 2; attempt++)
         {
-            var entry = screen.FindChildren("*", owned: false).OfType<NClickableControl>()
-                .SingleOrDefault(b => buttonType.IsInstanceOfType(b) && (string?)title.GetValue(b) == name);
-            Require(entry is { IsEnabled: true } && entry.IsVisibleInTree(), $"Missing enabled {name} list entry");
-            entry!.ForceClick();
+            var screen = menu.SubmenuStack.PushSubmenuType(submenuType);
+            await Frames(tree);
+            var entries = screen.FindChildren("*", owned: false).OfType<NClickableControl>()
+                .Where(buttonType.IsInstanceOfType).ToArray();
+            Require(!entries.Any(b => (string?)title.GetValue(b) == "Gravity"),
+                "Gravity should only expose settings in Mods and RitsuLib");
+            var entry = entries.Single(b => (string?)title.GetValue(b) == "BaseLib");
+            Require(entry.IsEnabled && entry.IsVisibleInTree(), "Missing enabled BaseLib list entry");
+            entry.ForceClick();
+            await Frames(tree);
+            Require(screen.FindChildren("*", owned: false).OfType<Control>()
+                .Any(c => c.GetType().Name == "NConfigTickbox" && c.IsVisibleInTree()), "BaseLib settings did not open");
+            menu.SubmenuStack.Pop();
+            await Frames(tree);
         }
-
-        SelectEntry("Gravity");
-        await Frames(tree);
-        var customLabel = screen.FindChildren("*", "Label", owned: false).OfType<Label>()
-            .Single(l => l.IsVisibleInTree() && l.Text == MainFile.Localize("settings.encounters_custom"));
-        customLabel.GetParent().GetChild<CheckBox>(0).EmitSignal(BaseButton.SignalName.Pressed);
-        var number = screen.FindChildren("*", "LineEdit", owned: false).OfType<LineEdit>()
-            .Single(l => l.IsVisibleInTree() && l.GetType() == typeof(LineEdit));
-        var value = GravitySettings.CustomEncounterCount == 7 ? 8 : 7;
-        number.Text = value.ToString();
-        number.EmitSignal(LineEdit.SignalName.TextChanged, number.Text);
-        number.EmitSignal(LineEdit.SignalName.TextSubmitted, number.Text);
-        Require(GravitySettings.NextRunRequirement == value, "Gravity setting change was ignored");
-
-        SelectEntry("BaseLib");
-        await Frames(tree);
-        Require(screen.FindChildren("*", owned: false).OfType<Control>()
-            .Any(c => c.GetType().Name == "NConfigTickbox" && c.IsVisibleInTree()), "BaseLib settings did not open");
-        menu.SubmenuStack.Pop();
-        await Frames(tree);
-        screen = menu.SubmenuStack.PushSubmenuType(submenuType);
-        await Frames(tree);
-        SelectEntry("Gravity");
-        await Frames(tree);
-        Require(screen.FindChildren("*", "LineEdit", owned: false).OfType<LineEdit>()
-            .Any(l => l.IsVisibleInTree() && l.Text == value.ToString()), "Reopened Gravity settings lost the edit");
-        menu.SubmenuStack.Pop();
-        await Frames(tree);
-        GD.Print("BASELIB PANEL TEST PASS list, navigation, edit and reopen");
+        GD.Print("BASELIB PANEL TEST PASS open and reopen without Gravity entry");
     }
 
     private static CheckButton CheckScreen(NCustomRunScreen screen, Control portraits)

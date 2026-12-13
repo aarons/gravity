@@ -22,10 +22,16 @@ Update `Gravity.json`'s version and the bilingual `changeNote` in
 ./prepare.sh                    # Update translations and freeze the release.
 ./release.sh --dry-run          # Inspect it offline.
 ./release.sh                    # Publish with Steam running and signed in.
+./release.sh --status           # Check moderation for the prepared content.
 ```
 
 Use the same MSBuild game-path overrides with preparation as with installation.
 See [Localization](localization.md) for translation options.
+
+Preparation checks the compiled mod DLL for references to known runtime code
+generation APIs covered by [Workshop rule 3](https://megacrit.com/sts2-mod-rules/).
+This catches common mistakes such as using `AssemblyBuilder` for optional
+settings adapters. It cannot guarantee moderation approval.
 
 Preparation snapshots the build, metadata, images, translations, and publisher
 runtime, and archives distinct builds as ZIPs under `archive/`. Failed builds
@@ -41,6 +47,18 @@ in `workshop/mod_id.txt`. Commit and preserve that ID for subsequent releases.
 After the first full release succeeds, set `"visibility": "public"`, prepare again,
 inspect the dry run, and release to make it public. Reusing the initial snapshot
 keeps it private.
+
+## Moderation
+
+After uploading, run `./release.sh --status` before preparing another version.
+The command verifies the frozen snapshot and queries Mega Crit using the item ID
+and [content hash](https://github.com/megacrit/sts2-mod-uploader/blob/main/src/ContentKey.cs).
+It works after source edits and needs no Steam connection. Once you prepare a
+new version, the command checks that version even if you have not uploaded it.
+
+Exit codes are 0 for approved, 2 for waiting, 3 for rejected (with any rule
+numbers), and 4 for no matching review. Local errors return 1 and lookup errors
+return 5. A successful Steam upload alone does not establish approval.
 
 ## Retries and recovery
 

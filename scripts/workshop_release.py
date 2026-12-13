@@ -13,6 +13,7 @@ import sys
 import tempfile
 from zipfile import BadZipFile, ZIP_DEFLATED, ZipFile
 
+import moderation
 from update_localizations import read_sources, read_state, review_reason, targets
 from validate_localization import supported_languages, unique_keys, validate
 from steam_runtime import ensure_uploader
@@ -204,6 +205,8 @@ def prepare(root, build_args):
         shutil.copy2(root / "Gravity.json", prepared / "content")
         subprocess.run(["dotnet", "build", str(root / "tools/WorkshopLocalization/WorkshopLocalization.csproj"),
                         "--configuration", "Release", "--output", str(prepared / "publisher")], check=True)
+        subprocess.run(["dotnet", str(prepared / "publisher/WorkshopLocalization.dll"),
+                        "check-mod", str(prepared / "content/Gravity.dll")], check=True)
         # Match the native library already used by the official macOS uploader.
         shutil.copy2(root / "references/ModUploader-osx-arm64/libsteam_api.dylib", prepared / "publisher")
         (prepared / "publisher/steam_appid.txt").write_text(f"{APP_ID}\n")
@@ -252,7 +255,7 @@ def prepare(root, build_args):
     print("Preparation does not install or publish anything.")
 
 
-def check(root):
+def check_snapshot(root):
     workspace = root / "workshop"
     prepared = workspace / "prepared"
     if digest((prepared / "release-manifest.json").read_bytes()) != (workspace / ".prepared-manifest.sha256").read_text().strip():
@@ -263,12 +266,18 @@ def check(root):
     item, _ = identity(root)
     if manifest["publishedFileId"] is not None and manifest["publishedFileId"] != item:
         raise ValueError("Workshop item ID changed after preparation; run ./prepare.sh again")
-    if manifest["inputs"] != inputs(root):
-        raise ValueError("Release inputs changed after preparation; run ./prepare.sh again and review the new prepared release")
     actual = hashes(prepared)
     actual.pop("release-manifest.json")
     if actual != manifest["files"]:
         raise ValueError("Prepared files changed or are missing; run ./prepare.sh again")
+    return prepared, item, manifest
+
+
+def check(root):
+    prepared, _, manifest = check_snapshot(root)
+    workspace = root / "workshop"
+    if manifest["inputs"] != inputs(root):
+        raise ValueError("Release inputs changed after preparation; run ./prepare.sh again and review the new prepared release")
     if hashes(workspace / "content") != hashes(prepared / "content") or (
             (workspace / "workshop.json").read_bytes() != (prepared / "workshop.json").read_bytes()):
         raise ValueError("The Workshop review copy differs from the snapshot; edit sources and run ./prepare.sh again")
@@ -300,6 +309,7 @@ def main():
     selection.add_argument("--previews-only", action="store_true", help="reupload the shared gallery in filename order without content or listing updates")
     publish.add_argument("--dry-run", action="store_true", help="check and describe the frozen snapshot without Steam")
     commands.add_parser("check")
+    commands.add_parser("status")
     args = parser.parse_args()
     try:
         with workflow_lock(ROOT):
@@ -308,6 +318,11 @@ def main():
                 if build_args[:1] == ["--"]:
                     build_args = build_args[1:]
                 prepare(ROOT, build_args)
+            elif args.command == "status":
+                prepared, item, _ = check_snapshot(ROOT)
+                content = prepared / "content"
+                print("Prepared Gravity version:", read_json(content / "Gravity.json")["version"])
+                return moderation.status(item, content)
             elif args.command == "release":
                 return release(ROOT, args)
             else:

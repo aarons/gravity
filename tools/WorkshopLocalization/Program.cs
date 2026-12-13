@@ -8,6 +8,7 @@ try
     {
         Console.WriteLine("""
             Usage: WorkshopLocalization <validate|dry-run|publish> [--workspace PATH] [--require-all] [--language CODE]
+            check-mod PATH: inspect a compiled mod DLL for runtime code generation before preparation.
             validate: check local listing files; missing translations are reported, not substituted.
             dry-run: print the item ID and proposed localized text as JSON (requires mod_id.txt).
             --workspace defaults to ./workshop. --language selects one Steam API code for dry-run.
@@ -22,6 +23,12 @@ try
             Prefer ./release.sh, which also checks source freshness and the English review copy.
             """);
         return args.Length == 0 ? 1 : 0;
+    }
+
+    if (args is ["check-mod", var dll])
+    {
+        ModCodeCheck.Validate(dll);
+        return 0;
     }
 
     var command = args[0];

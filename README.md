@@ -45,7 +45,7 @@ Custom runs use the same switch, including runs with Sealed Deck. The choice sta
 with the run when saving, loading, or reconnecting; no Gravity modifier is needed.
 The custom-run switch also supports scrolling character lists added by BaseLib.
 
-Open **Mods → Gravity** to configure new runs. If you use BaseLib or RitsuLib,
+Open **Mods → Gravity** to configure new runs. If you use RitsuLib,
 select **Gravity** in its mod settings list to open the same controls.
 
 On beta v0.115.0, Gravity uses the game's mod storage for preferences, viewed
@@ -150,7 +150,8 @@ conventions and changelog format.
 | `./update-localizations.sh --check` | Check translation structure and review freshness without edits or model calls. |
 | `./prepare.sh` | Update translations, validate, build, and freeze a release without publishing. |
 | `./release.sh --dry-run` | Verify and inspect the prepared release offline. |
-| `./release.sh` | Publish the prepared release to Steam Workshop; first publication is private. |
+| `./release.sh` | Publish the prepared release to Steam Workshop. First publication is private. |
+| `./release.sh --status` | Check Mega Crit’s moderation decision for the prepared files without publishing. |
 
 Update `Gravity.json`'s version and the bilingual changelog in
 `workshop/settings.json` together before preparing a release. Review the prepared

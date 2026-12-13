@@ -1,0 +1,71 @@
+"""Read Mega Crit's review for the exact Workshop content, without starting Steam."""
+
+import hashlib
+from http.client import HTTPSConnection, HTTPException
+import json
+import sys
+
+
+def content_key(content):
+    # Match Mega Crit's sts2-mod-uploader/src/ContentKey.cs, independent of Steam metadata.
+    if not content.is_dir() or content.is_symlink():
+        raise ValueError("Missing or linked Workshop content directory")
+    files = {}
+    for path in content.rglob("*"):
+        if path.is_symlink():
+            raise ValueError(f"Linked Workshop content: {path}")
+        if path.is_file():
+            files[path.relative_to(content).as_posix().encode("utf-8")] = path
+    key = hashlib.sha256()
+    for name, path in sorted(files.items()):
+        data = path.read_bytes()
+        key.update(len(name).to_bytes(8, "big"))
+        key.update(name)
+        key.update(len(data).to_bytes(8, "big"))
+        key.update(hashlib.sha256(data).digest())
+    return key.hexdigest()
+
+
+def status(item, content):
+    if item is None:
+        raise ValueError("No Workshop item ID yet")
+    host = "modstatus.megacrit.com"
+    path = f"/v1/{item}-{content_key(content)}.json"
+    print(f"https://{host}{path}")
+    connection = HTTPSConnection(host, timeout=10)
+    try:
+        connection.request("GET", path)
+        response = connection.getresponse()
+        if response.status == 404:
+            print("No review found for this exact content. Check the prepared version or try again later.")
+            return 4
+        if response.status != 200:
+            raise ValueError(f"HTTP {response.status}")
+        body = response.read(4097)
+        if len(body) > 4096:
+            raise ValueError("Oversized review response")
+        result = json.loads(body)
+        if not isinstance(result, dict) or result.get("item") != item:
+            raise ValueError("Unexpected Workshop item in response")
+        rules = result.get("rules", [])
+        if not isinstance(rules, list) or any(type(r) is not int or not 1 <= r <= 99 for r in rules):
+            raise ValueError("Invalid rule numbers")
+        state = result.get("state")
+        if state == "approved":
+            print("Approved.")
+            return 0
+        if state == "waiting":
+            print("Waiting for review.")
+            return 2
+        if state == "not-approved":
+            print("Not approved.")
+            if rules:
+                print("Workshop rules:", ", ".join(map(str, sorted(set(rules)))))
+            print("https://megacrit.com/sts2-mod-rules/")
+            return 3
+        raise ValueError("Unknown review state")
+    except (HTTPException, OSError, ValueError) as error:
+        print(f"Moderation lookup failed: {error}", file=sys.stderr)
+        return 5
+    finally:
+        connection.close()

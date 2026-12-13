@@ -56,6 +56,8 @@ class WorkshopReleaseTests(unittest.TestCase):
 
     def build(self, command, **kwargs):
         self.calls.append(command)
+        if command[2] == "check-mod":
+            return subprocess.CompletedProcess(command, 0)
         output = Path(command[command.index("--output") + 1])
         output.mkdir(parents=True)
         if "Gravity.csproj" in command[2]:
@@ -79,7 +81,9 @@ class WorkshopReleaseTests(unittest.TestCase):
         self.assertEqual(len(list((prepared / "localizations").glob("*.json"))), 14)
         self.assertFalse((prepared / "previews/.DS_Store").exists())
         self.assertTrue((self.root / "workshop/previews/.DS_Store").exists())
-        self.assertEqual(len(self.calls), 2)
+        self.assertEqual(len(self.calls), 3)
+        self.assertEqual(self.calls[2][2], "check-mod")
+        self.assertTrue(self.calls[2][3].endswith("/content/Gravity.dll"))
         self.assertIn("-p:InstallMod=false", self.calls[0])
         self.assertEqual(len(list((self.root / "archive").glob("*.zip"))), 1)
 
@@ -172,6 +176,18 @@ class WorkshopReleaseTests(unittest.TestCase):
         self.assertEqual(self.calls, [])
         self.assertEqual(before, workflow.hashes(self.root / "workshop/prepared"))
 
+    def test_rule_three_failure_preserves_previous_release(self):
+        self.prepare()
+        before = workflow.hashes(self.root / "workshop/prepared")
+        def reject(command, **kwargs):
+            if command[2] == "check-mod":
+                self.assertTrue(kwargs["check"])
+                raise subprocess.CalledProcessError(1, command)
+            return self.build(command, **kwargs)
+        with self.assertRaises(subprocess.CalledProcessError):
+            self.prepare(reject)
+        self.assertEqual(before, workflow.hashes(self.root / "workshop/prepared"))
+
     def test_build_failure_or_source_race_preserves_previous_output(self):
         self.prepare()
         before = workflow.hashes(self.root / "workshop/prepared")
@@ -203,6 +219,16 @@ class WorkshopReleaseTests(unittest.TestCase):
                     workflow.check(self.root)
                 path.write_bytes(before)
         workflow.check(self.root)
+
+    def test_status_checks_frozen_content_even_after_source_edits_without_publishing(self):
+        self.prepare()
+        (self.root / "src/MainFile.cs").write_text("work in progress")
+        with patch.object(workflow, "ROOT", self.root), patch.object(sys, "argv", ["script", "status"]), \
+                patch.object(workflow.moderation, "status", return_value=3) as status, \
+                patch.object(workflow.subprocess, "run") as run:
+            self.assertEqual(workflow.main(), 3)
+            status.assert_called_once_with("123456789", self.root / "workshop/prepared/content")
+            run.assert_not_called()
 
     def test_release_only_launches_prebuilt_publisher_and_forwards_language(self):
         self.prepare()

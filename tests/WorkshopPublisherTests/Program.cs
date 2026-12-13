@@ -4,6 +4,13 @@ using WorkshopLocalization;
 
 var tests = new (string Name, Action Test)[]
 {
+    ("rule 3 check rejects a compiled dynamic assembly reference without executing it", () =>
+    {
+        ModCodeCheck.Validate(typeof(ModCodeCheck).Assembly.Location);
+        // This test assembly contains a reference to AssemblyBuilder.
+        Assert(typeof(System.Reflection.Emit.AssemblyBuilder).IsClass);
+        Throws<InvalidDataException>(() => ModCodeCheck.Validate(typeof(Program).Assembly.Location));
+    }),
     ("preview delivery retries are bounded, spaced, refreshed, and respect backoff", PreviewDownloadTests.Run),
     ("first release creates privately, saves ID and retries without changing snapshot", () => WithFixture((release, steam, publisher, state) =>
     {
