@@ -155,10 +155,13 @@ Gravity's BaseLib and RitsuLib settings adapters register at main-menu initializ
 without compile-time dependencies on either library. If an optional API is incompatible,
 the adapter logs a warning and the native Mods panel remains available. Gravity's
 preferences live in `gravity.cfg` in ModStorage on v0.115.0 or in `user://` on
-older games. BaseLib uses its existing SimpleModConfig class. Two Harmony
-prefixes select Gravity’s registered instance for visibility and custom UI.
-Set `GRAVITY_TEST_BASELIB_PANEL=1` for the native run-setup fixture with
-BaseLib installed to exercise that registry entry and its controls.
+older games. The BaseLib adapter creates a `ModConfig` subclass in the `Gravity`
+namespace because BaseLib uses the root namespace to identify settings pages.
+
+Set `GRAVITY_TEST_BASELIB_PANEL=1` for the native run-setup fixture with BaseLib
+installed. It opens BaseLib’s configuration menu, selects Gravity, edits the
+custom encounter count, switches to BaseLib’s own controls, and checks the
+edited value after closing and reopening the menu.
 
 Set `GRAVITY_BASELIB_DLL` and/or `GRAVITY_RITSULIB_DLL` when running the integration
 harness to check their local API contracts. For RitsuLib's multi-version distribution,

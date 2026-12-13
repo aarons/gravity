@@ -1,4 +1,6 @@
 using System.Reflection;
+using System.Reflection.Emit;
+using System.Runtime.Loader;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Modding;
@@ -40,40 +42,51 @@ internal static class GravityOptionalSettings
         var register = assembly.GetType("BaseLib.Config.ModConfigRegistry", true)!
             .GetMethod("Register", [typeof(string), configType])
             ?? throw new MissingMethodException("BaseLib.Config.ModConfigRegistry.Register");
-        var simpleType = assembly.GetType("BaseLib.Config.SimpleModConfig", true)!;
-        var config = Activator.CreateInstance(simpleType)!;
-        PatchBaseLibConfig(config, new Harmony(ModId + ".BaseLib"));
-        register.Invoke(null, [ModId, config]);
+        var adapter = BuildBaseLibAdapter(configType);
+        adapter.GetField("BuildUi")!.SetValue(null, (Action<Control>)(host =>
+            host.AddChild(new GravitySettingsPanel().Content)));
+        register.Invoke(null, [ModId, Activator.CreateInstance(adapter)]);
     }
 
-    private static object? baseLibConfig;
-
-    internal static void PatchBaseLibConfig(object config, Harmony harmony)
+    internal static Type BuildBaseLibAdapter(Type configType)
     {
-        var type = config.GetType();
-        var setup = type.GetMethod("SetupConfigUI", [typeof(Control)])
-            ?? throw new MissingMethodException(type.FullName, "SetupConfigUI");
-        var visible = type.GetMethod("VisibleInModList", Type.EmptyTypes)
-            ?? throw new MissingMethodException(type.FullName, "VisibleInModList");
-        harmony.Patch(setup, prefix: new HarmonyMethod(typeof(GravityOptionalSettings), nameof(ShowBaseLibPanel)));
-        // Harmony requires the declaring type for an inherited method.
-        var declaredVisible = AccessTools.DeclaredMethod(visible.DeclaringType, visible.Name, Type.EmptyTypes);
-        harmony.Patch(declaredVisible, prefix: new HarmonyMethod(typeof(GravityOptionalSettings), nameof(ShowBaseLibEntry)));
-        baseLibConfig = config;
-    }
+        var constructor = configType.GetConstructor([typeof(string)])
+            ?? throw new MissingMethodException(configType.FullName, ".ctor(string)");
+        var setup = configType.GetMethod("SetupConfigUI", [typeof(Control)])
+            ?? throw new MissingMethodException(configType.FullName, "SetupConfigUI");
+        var visible = configType.GetMethod("VisibleInModList", Type.EmptyTypes)
+            ?? throw new MissingMethodException(configType.FullName, "VisibleInModList");
+        if (!setup.IsVirtual || !visible.IsVirtual || visible.ReturnType != typeof(bool))
+            throw new NotSupportedException("Unsupported BaseLib custom settings API.");
 
-    private static bool ShowBaseLibPanel(object __instance, Control __0)
-    {
-        if (!ReferenceEquals(__instance, baseLibConfig)) return true;
-        __0.AddChild(new GravitySettingsPanel().Content);
-        return false;
-    }
-
-    private static bool ShowBaseLibEntry(object __instance, ref bool __result)
-    {
-        if (!ReferenceEquals(__instance, baseLibConfig)) return true;
-        __result = true;
-        return false;
+        // BaseLib derives the menu title and config identity from the concrete type's
+        // root namespace. Define our subclass in the context that loaded BaseLib.
+        using var context = AssemblyLoadContext.EnterContextualReflection(configType.Assembly);
+        var assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("Gravity.BaseLibAdapter"),
+            AssemblyBuilderAccess.RunAndCollect);
+        var type = assembly.DefineDynamicModule("Adapter").DefineType("Gravity.BaseLibSettings",
+            TypeAttributes.Public | TypeAttributes.Sealed, configType);
+        var buildUi = type.DefineField("BuildUi", typeof(Action<Control>), FieldAttributes.Public | FieldAttributes.Static);
+        var ctor = type.DefineConstructor(MethodAttributes.Public, CallingConventions.Standard, Type.EmptyTypes).GetILGenerator();
+        ctor.Emit(OpCodes.Ldarg_0);
+        ctor.Emit(OpCodes.Ldstr, "gravity_baselib_panel");
+        ctor.Emit(OpCodes.Call, constructor);
+        ctor.Emit(OpCodes.Ret);
+        var setupMethod = type.DefineMethod(setup.Name, MethodAttributes.Public | MethodAttributes.Virtual,
+            typeof(void), [typeof(Control)]);
+        var il = setupMethod.GetILGenerator();
+        il.Emit(OpCodes.Ldsfld, buildUi);
+        il.Emit(OpCodes.Ldarg_1);
+        il.Emit(OpCodes.Callvirt, typeof(Action<Control>).GetMethod("Invoke")!);
+        il.Emit(OpCodes.Ret);
+        type.DefineMethodOverride(setupMethod, setup);
+        var visibleMethod = type.DefineMethod(visible.Name, MethodAttributes.Public | MethodAttributes.Virtual,
+            typeof(bool), Type.EmptyTypes);
+        il = visibleMethod.GetILGenerator();
+        il.Emit(OpCodes.Ldc_I4_1);
+        il.Emit(OpCodes.Ret);
+        type.DefineMethodOverride(visibleMethod, visible);
+        return type.CreateType()!;
     }
 
     private static void RegisterRitsuLib(Assembly assembly)

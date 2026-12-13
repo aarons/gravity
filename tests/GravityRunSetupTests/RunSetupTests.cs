@@ -2,6 +2,7 @@ using Godot;
 using Gravity;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Modding;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Nodes.Screens.CustomRun;
 using MegaCrit.Sts2.Core.Nodes.Screens.MainMenu;
@@ -50,19 +51,7 @@ public static class RunSetupTests
                 return;
             }
             if (System.Environment.GetEnvironmentVariable("GRAVITY_TEST_BASELIB_PANEL") == "1")
-            {
-                var library = AppDomain.CurrentDomain.GetAssemblies().Single(a => a.GetName().Name == "BaseLib");
-                var registry = library.GetType("BaseLib.Config.ModConfigRegistry", true)!;
-                var config = registry.GetMethods().Single(m => m.Name == "Get" && !m.IsGenericMethod)
-                    .Invoke(null, ["Gravity"]) ?? throw new Exception("Gravity missing from BaseLib");
-                var host = new VBoxContainer();
-                menu.AddChild(host);
-                config.GetType().GetMethod("SetupConfigUI")!.Invoke(config, [host]);
-                Require(host.FindChildren("*", "CheckBox", true, false).Count > 0,
-                    "BaseLib did not open Gravity's encounter settings");
-                host.QueueFree();
-                GD.Print("BASELIB PANEL TEST PASS");
-            }
+                await CheckBaseLibMenu(menu);
             var screen = menu.SubmenuStack.GetSubmenuType<NCustomRunScreen>();
             var portraits = (Control)AccessTools.Field(typeof(NCustomRunScreen), "_charButtonContainer").GetValue(screen)!;
             foreach (var scrolling in new[] { false, true })
@@ -114,6 +103,54 @@ public static class RunSetupTests
             GD.PrintErr("RUN SETUP TEST FAIL " + error);
             tree.Quit(1);
         }
+    }
+
+    private static async Task CheckBaseLibMenu(NMainMenu menu)
+    {
+        var library = AppDomain.CurrentDomain.GetAssemblies().Single(a => a.GetName().Name == "BaseLib");
+        var submenuType = library.GetType("BaseLib.Config.UI.NModConfigSubmenu", true)!;
+        var buttonType = library.GetType("BaseLib.Config.UI.NModListButton", true)!;
+        var title = buttonType.GetProperty("ModName")!;
+        var tree = menu.GetTree();
+        var screen = menu.SubmenuStack.PushSubmenuType(submenuType);
+        await Frames(tree);
+
+        void SelectEntry(string name)
+        {
+            var entry = screen.FindChildren("*", owned: false).OfType<NClickableControl>()
+                .SingleOrDefault(b => buttonType.IsInstanceOfType(b) && (string?)title.GetValue(b) == name);
+            Require(entry is { IsEnabled: true } && entry.IsVisibleInTree(), $"Missing enabled {name} list entry");
+            entry!.ForceClick();
+        }
+
+        SelectEntry("Gravity");
+        await Frames(tree);
+        var customLabel = screen.FindChildren("*", "Label", owned: false).OfType<Label>()
+            .Single(l => l.IsVisibleInTree() && l.Text == MainFile.Localize("settings.encounters_custom"));
+        customLabel.GetParent().GetChild<CheckBox>(0).EmitSignal(BaseButton.SignalName.Pressed);
+        var number = screen.FindChildren("*", "LineEdit", owned: false).OfType<LineEdit>()
+            .Single(l => l.IsVisibleInTree() && l.GetType() == typeof(LineEdit));
+        var value = GravitySettings.CustomEncounterCount == 7 ? 8 : 7;
+        number.Text = value.ToString();
+        number.EmitSignal(LineEdit.SignalName.TextChanged, number.Text);
+        number.EmitSignal(LineEdit.SignalName.TextSubmitted, number.Text);
+        Require(GravitySettings.NextRunRequirement == value, "Gravity setting change was ignored");
+
+        SelectEntry("BaseLib");
+        await Frames(tree);
+        Require(screen.FindChildren("*", owned: false).OfType<Control>()
+            .Any(c => c.GetType().Name == "NConfigTickbox" && c.IsVisibleInTree()), "BaseLib settings did not open");
+        menu.SubmenuStack.Pop();
+        await Frames(tree);
+        screen = menu.SubmenuStack.PushSubmenuType(submenuType);
+        await Frames(tree);
+        SelectEntry("Gravity");
+        await Frames(tree);
+        Require(screen.FindChildren("*", "LineEdit", owned: false).OfType<LineEdit>()
+            .Any(l => l.IsVisibleInTree() && l.Text == value.ToString()), "Reopened Gravity settings lost the edit");
+        menu.SubmenuStack.Pop();
+        await Frames(tree);
+        GD.Print("BASELIB PANEL TEST PASS list, navigation, edit and reopen");
     }
 
     private static CheckButton CheckScreen(NCustomRunScreen screen, Control portraits)
