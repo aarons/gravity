@@ -1,6 +1,6 @@
 {
   "visibility": "public",
-  "changeNote": "1.3.5\n\nRemoved Gravity from BaseLib’s mod settings menu to fix a freeze. You can still configure Gravity through RitsuLib or the game’s Mods → Gravity panel.\n\n────────────────────\n\n为解决打开 BaseLib 模组设置菜单时界面卡死的问题，移除了该菜单中的 Gravity 入口。你仍可通过 RitsuLib 或游戏内的「模组 → Gravity」调整设置。",
+  "changeNote": "1.3.6\n\nGravity is easier to turn on and off, even with character mods installed.\n\n- You can now turn Gravity on or off for new runs in Mod Settings or RitsuLib. Both menus share the same setting as the character select switch.\n- Moved the switch to the bottom left of character select, below the Back button. It’s easier to read and adjusts its position to avoid nearby controls when possible.\n- Fixed controller navigation to the switch when a mod moves character portraits into a scrolling list.\n\n────────────────────\n\n即使安装了角色模组，现在也能更方便地开启或关闭 Gravity。\n\n- 游戏内的「模组设置」和 RitsuLib 中都新增了 Gravity 开关。设置会与角色选择界面的开关同步，在新一局游戏中生效。\n- 将开关移至角色选择界面左下角的返回按钮下方。开关文字更清晰，位置也会自动调整，尽量避开附近的按钮。\n- 修复了部分模组将角色头像移入滚动列表后，无法用手柄选中开关的问题。",
   "tags": [],
   "dependencies": [],
   "contentDescriptors": []

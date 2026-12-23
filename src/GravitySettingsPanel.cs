@@ -5,7 +5,7 @@ using static Gravity.GravitySettingsMenu;
 
 namespace Gravity;
 
-// Shared by the native Mods screen and both optional library hosts.
+// Shared by the native Mods screen and RitsuLib.
 internal sealed class GravitySettingsPanel
 {
     public VBoxContainer Content { get; } = new() { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
@@ -30,9 +30,6 @@ internal sealed class GravitySettingsPanel
         var guidance = Label(Localize("settings.next_run"), 20, "C4CCD1");
         guidance.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         content.AddChild(guidance);
-        var heading = Label(Localize("settings.encounters"), 26);
-        heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
-        content.AddChild(heading);
         CheckBox Option(string text, bool independent = false)
         {
             var optionRow = new HBoxContainer();
@@ -59,6 +56,10 @@ internal sealed class GravitySettingsPanel
             content.AddChild(optionRow);
             return option;
         }
+        var enabled = Option(Localize("settings.enabled"), independent: true);
+        var heading = Label(Localize("settings.encounters"), 26);
+        heading.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        content.AddChild(heading);
         var none = Option(Localize("settings.encounters_none"));
         var normal = Option(Localize("settings.encounters_default"));
         var all = Option(Localize("settings.encounters_all"));
@@ -92,6 +93,7 @@ internal sealed class GravitySettingsPanel
         Action? refreshCustomFocus = null;
         void Refresh()
         {
+            enabled.SetPressedNoSignal(GravitySettings.Enabled);
             number.Text = GravitySettings.CustomEncounterCount.ToString(CultureInfo.InvariantCulture);
             editing = false;
             none.SetPressedNoSignal(GravitySettings.NextRunRequirement == 0);
@@ -132,6 +134,11 @@ internal sealed class GravitySettingsPanel
             Refresh();
             Changed();
         }
+        enabled.Toggled += selected =>
+        {
+            GravitySettings.Enabled = selected;
+            Changed();
+        };
         // Refresh restores the checked state even when an active choice is pressed again.
         none.Pressed += () => Select(GravitySettings.EncounterMode.None);
         normal.Pressed += () => Select(GravitySettings.EncounterMode.Default);
@@ -160,7 +167,7 @@ internal sealed class GravitySettingsPanel
             if (!content.IsVisibleInTree()) { Flush(); return; }
             Refresh();
         };
-        FocusControls = [none, normal, all, custom, minus, number, plus, lockEncounters];
+        FocusControls = [enabled, none, normal, all, custom, minus, number, plus, lockEncounters];
         // Skip hidden custom controls while preserving host links at the panel edges.
         // Godot skips the lock checkbox when its FocusMode is None.
         void LinkCustomFocus()

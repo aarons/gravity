@@ -73,8 +73,8 @@ to an output PNG path. This does not replace manual tooltip and controller check
 
 ### Native run-setup regression
 
-`tests/GravityRunSetupTests` is a Godot test mod for the custom-run screen and
-disabled-run persistence. Build with:
+`tests/GravityRunSetupTests` is a Godot test mod for the settings and run setup
+screens and disabled-run persistence. Build with:
 
 ```sh
 dotnet build tests/GravityRunSetupTests -c Release
@@ -85,15 +85,16 @@ in a disposable game copy with an isolated user directory. Enable both mods in
 that profile. This test starts and saves a custom run; never use a normal profile.
 
 Launch with `--headless --force-steam off --clientId 1`. The test checks native
-setup controls, toggle placement and focus links, reopening, and the scrolling
-portrait layout used by BaseLib when extra characters are installed. It then
+Mod Settings, the shared preference on both setup screens, controller focus links,
+reopening, a competing button, and full-width and scrolling portrait layouts. It then
 starts with Gravity disabled and verifies a native disk save, a save rewrite,
 and restoration with the opposite personal preference. Look for
 `RUN SETUP TEST PASS` and exit status 0. Relaunch the same isolated profile with
 `GRAVITY_SETUP_RESUME=1` to check that the disabled choice survives a full process
 restart. Omit `--headless` and set `GRAVITY_SETUP_SCREENSHOT` to
-an output PNG path for a rendered setup screenshot. Check controller behavior
-manually.
+an output PNG path for the scrolling custom screen. The fixture adds sibling
+images with `-standard`, `-custom`, and `-settings` suffixes. Check controller
+behavior manually.
 
 ### Native encounter-selector regression
 
@@ -159,7 +160,11 @@ in `user://` on older games.
 
 Set `GRAVITY_TEST_BASELIB_PANEL=1` for the native run-setup fixture with BaseLib
 installed. It opens BaseLib’s configuration menu twice, checks that Gravity has
-no entry there, and verifies that BaseLib’s own controls work.
+no native BaseLib configuration, and verifies that BaseLib’s own controls work.
+If RitsuLib adds a Gravity shortcut, the test opens it and checks the enable option.
+
+Set `GRAVITY_TEST_RITSULIB_PANEL=1` with RitsuLib installed to open its Gravity
+page and check that the switch and both settings menus share the same preference.
 
 Set `GRAVITY_RITSULIB_DLL` when running the integration harness to check
 RitsuLib’s local API contract. For its multi-version distribution,

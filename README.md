@@ -36,19 +36,22 @@ The page scrolls vertically, keeping run details, relics, and deck entries align
 
 ## Settings
 
-Turn **Gravity** on or off using the labeled switch below the character portraits
-on the standard character-selection screen or the custom-run setup screen.
-On by default; your last choice is remembered. Turning it off uses
-the normal map and travel rules. In co-op, the host chooses for everyone.
-Saves from before the toggle was added keep Gravity enabled.
-Custom runs use the same switch, including runs with Sealed Deck. The choice stays
-with the run when saving, loading, or reconnecting; no Gravity modifier is needed.
-The custom-run switch also supports scrolling character lists added by BaseLib.
+Use the **Gravity** switch at the bottom left of character select, below Back.
+In Custom Mode, look below the left end of the character portraits. The switch
+stays in place as portraits scroll and tries to avoid nearby buttons added by
+other mods. With a controller, press Down from a portrait to reach it.
 
 To configure new runs, open **Settings → General** from the main menu.
 Scroll to **Modding**, click **Mod Settings**, then select **Gravity** under
-**Installed Mods**. With RitsuLib, you can also open **Mod Configuration → Gravity**
-from the main menu.
+**Installed Mods**. Use **Enable Gravity** here if another mod replaces
+character select or covers the switch. With RitsuLib, you can also open
+**Mod Configuration → Gravity** from the main menu. If BaseLib opens its
+own menu, look for **Gravity** under **RitsuLib Settings**.
+
+Both controls remember the same choice. Gravity is on by default. Turn it off
+to use the normal map and travel rules for new runs. In co-op, the host chooses
+for everyone. Custom runs, including Sealed Deck, need no Gravity modifier.
+Saves from before the switch was added keep Gravity enabled.
 
 On beta v0.115.0, Gravity uses the game's mod storage for preferences, viewed
 maps, and remembered co-op settings. The first time each file is needed, Gravity

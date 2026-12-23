@@ -2,6 +2,7 @@ using System.Reflection;
 using Godot;
 using HarmonyLib;
 using MegaCrit.Sts2.Core.Multiplayer.Game;
+using MegaCrit.Sts2.Core.Nodes.GodotExtensions;
 using MegaCrit.Sts2.Core.Nodes.Screens.CharacterSelect;
 using MegaCrit.Sts2.Core.Nodes.Screens.CustomRun;
 using static Gravity.MainFile;
@@ -29,8 +30,7 @@ internal static class GravityRunToggle
 
     private static void RefreshToggle(Control screen, Control portraits)
     {
-        var custom = screen is NCustomRunScreen;
-        var lobby = custom ? ((NCustomRunScreen)screen).Lobby : ((NCharacterSelectScreen)screen).Lobby;
+        var lobby = screen is NCustomRunScreen custom ? custom.Lobby : ((NCharacterSelectScreen)screen).Lobby;
         var toggle = screen.GetNodeOrNull<CheckButton>("GravityRunToggle");
         if (toggle == null)
         {
@@ -39,89 +39,161 @@ internal static class GravityRunToggle
                 Name = "GravityRunToggle",
                 Text = Localize("run.enabled"),
                 Theme = GravitySettingsPopup.CreateTheme(),
-                CustomMinimumSize = new Vector2(180, 48),
-                AnchorLeft = custom ? 0 : 1, AnchorRight = custom ? 0 : 1,
-                GrowHorizontal = Control.GrowDirection.Begin,
-                OffsetLeft = -244, OffsetRight = -64,
+                CustomMinimumSize = new Vector2(204, 60),
+                AnchorTop = 1, AnchorBottom = 1,
             };
             StyleToggle(toggle);
             screen.AddChild(toggle);
-            void PositionBelowPortraits()
-            {
-                if (!GodotObject.IsInstanceValid(screen) || !GodotObject.IsInstanceValid(portraits)
-                    || !GodotObject.IsInstanceValid(toggle)) return;
-                // BaseLib reparents the buttons into a scrolling viewport when
-                // mod characters are present. Keep the switch outside that clip
-                // area and stationary as the portraits scroll horizontally.
-                var bounds = portraits;
-                for (var parent = portraits.GetParent(); parent != screen && parent != null; parent = parent.GetParent())
-                    if (parent is Control { ClipContents: true } clip) { bounds = clip; break; }
-                var toScreen = screen.GetGlobalTransform().AffineInverse();
-                var bottom = float.NegativeInfinity;
-                if (bounds == portraits)
-                    foreach (var portrait in portraits.GetChildren().OfType<Control>().Where(child => child.Visible))
-                        bottom = Mathf.Max(bottom, (toScreen * portrait.GetGlobalTransform() * portrait.Size).Y);
-                if (float.IsNegativeInfinity(bottom))
-                    bottom = (toScreen * bounds.GetGlobalTransform() * bounds.Size).Y;
-                if (custom)
-                {
-                    toggle.OffsetLeft = (toScreen * bounds.GetGlobalTransform() * Vector2.Zero).X;
-                    toggle.OffsetRight = toggle.OffsetLeft + toggle.GetCombinedMinimumSize().X;
-                }
-                toggle.OffsetTop = bottom + 3;
-                toggle.OffsetBottom = toggle.OffsetTop + toggle.GetCombinedMinimumSize().Y;
-            }
-            // Defer until containers finish layout, including added mod characters.
-            var place = Callable.From(PositionBelowPortraits);
-            portraits.ItemRectChanged += () => place.CallDeferred();
-            portraits.ChildOrderChanged += () => place.CallDeferred();
-            if (portraits is Container container)
-                container.SortChildren += () => place.CallDeferred();
-            screen.Resized += () => place.CallDeferred();
-            toggle.VisibilityChanged += () => place.CallDeferred();
-            place.CallDeferred();
+
+            TrackLayout(screen, portraits, toggle);
             toggle.Toggled += enabled =>
             {
                 GravitySettings.Enabled = enabled;
                 GravitySettings.Save();
             };
         }
-        var client = lobby.NetService.Type == NetGameType.Client;
-        toggle.Visible = !client;
+        toggle.Visible = lobby.NetService.Type != NetGameType.Client;
         toggle.Disabled = false;
         toggle.SetPressedNoSignal(GravitySettings.Enabled);
+        LinkFocus(portraits, toggle);
+    }
+
+    private static void TrackLayout(Control screen, Control portraits, CheckButton toggle)
+    {
+        // Recheck after containers finish layout. Multiple changes in one frame
+        // (e.g. a mod adding several buttons) only need one placement pass.
+        var pending = false;
+        var place = Callable.From(() =>
+        {
+            pending = false;
+            if (!GodotObject.IsInstanceValid(toggle) || !toggle.IsVisibleInTree()) return;
+            Place(screen, portraits, toggle);
+            LinkFocus(portraits, toggle);
+        });
+        void SchedulePlacement()
+        {
+            if (pending) return;
+            pending = true;
+            place.CallDeferred();
+        }
+
+        screen.Resized += SchedulePlacement;
+        screen.ChildOrderChanged += SchedulePlacement;
+        toggle.VisibilityChanged += SchedulePlacement;
+        if (GodotObject.IsInstanceValid(portraits))
+        {
+            // Reparenting changes the relative focus paths. Scrolling inside
+            // the viewport doesn't affect placement or focus.
+            portraits.TreeEntered += SchedulePlacement;
+            portraits.VisibilityChanged += SchedulePlacement;
+            portraits.Resized += SchedulePlacement;
+            portraits.ChildOrderChanged += SchedulePlacement;
+            if (portraits is Container container)
+                container.SortChildren += SchedulePlacement;
+        }
+        SchedulePlacement();
+    }
+
+    private static void LinkFocus(Control portraits, CheckButton toggle)
+    {
+        if (!GodotObject.IsInstanceValid(portraits) || !portraits.IsInsideTree()) return;
         var characters = portraits.GetChildren().OfType<NCharacterSelectButton>()
             .Where(button => button.Visible && !button.IsLocked).ToArray();
         foreach (var character in characters)
-            character.FocusNeighborBottom = character.GetPathTo(client ? character : toggle);
-        if (!client && characters.Length > 0)
+            character.FocusNeighborBottom = character.GetPathTo(toggle.Visible ? toggle : character);
+        if (toggle.Visible && characters.Length > 0)
         {
-            toggle.FocusNeighborTop = toggle.FocusNext = toggle.FocusPrevious = toggle.GetPathTo(characters[^1]);
+            toggle.FocusNeighborTop = toggle.FocusNeighborRight = toggle.FocusNext =
+                toggle.FocusPrevious = toggle.GetPathTo(characters[0]);
             toggle.FocusNeighborBottom = toggle.GetPath();
         }
+    }
+
+    private static void Place(Control screen, Control portraits, CheckButton toggle)
+    {
+        const float gap = 12;
+        var toScreen = screen.GetGlobalTransform().AffineInverse();
+        Rect2 Bounds(Control control) =>
+            toScreen * control.GetGlobalTransform() * new Rect2(Vector2.Zero, control.Size);
+
+        // BaseLib scrolls the portraits inside a stationary clipping control.
+        // Use its bounds and ignore any portraits outside the visible portion.
+        Control? clip = null;
+        var row = GodotObject.IsInstanceValid(portraits) && portraits.IsVisibleInTree() ? portraits : null;
+        for (var parent = row?.GetParent(); parent != screen && parent != null; parent = parent.GetParent())
+            if (parent is Control { ClipContents: true } viewport) { clip = viewport; break; }
+
+        var size = toggle.GetCombinedMinimumSize();
+        var bottom = screen.Size.Y - size.Y - 18;
+        var preferred = new Vector2(48, screen.Size.Y - 132 - size.Y / 2);
+        var above = preferred.Y - size.Y - gap;
+        var occupied = new List<Rect2>();
+        if ((clip ?? row) is { } visibleRow)
+        {
+            var strip = Bounds(visibleRow);
+            occupied.Add(strip.Grow(gap));
+            above = strip.Position.Y - size.Y - gap;
+            preferred = screen is NCustomRunScreen
+                ? new Vector2(strip.Position.X, strip.End.Y + gap)
+                : new Vector2(preferred.X, strip.GetCenter().Y - size.Y / 2);
+        }
+        // Keep the preferred spot below Back even when a mod moves the portraits.
+        preferred.X = Mathf.Clamp(preferred.X, 32, screen.Size.X / 4);
+        preferred.Y = Mathf.Clamp(preferred.Y, screen.Size.Y - 176, bottom);
+
+        if (screen.GetNodeOrNull<Control>("Disclaimer") is { } label && label.IsVisibleInTree())
+            occupied.Add(Bounds(label));
+        foreach (var control in screen.FindChildren("*", "Control", owned: false).OfType<Control>())
+        {
+            if (control is not (BaseButton or NClickableControl) && control.FocusMode != Control.FocusModeEnum.All) continue;
+            if (control == toggle || !control.IsVisibleInTree() || clip?.IsAncestorOf(control) == true) continue;
+            occupied.Add(Bounds(control).Grow(gap));
+        }
+        occupied.Sort((a, b) => a.Position.X.CompareTo(b.Position.X));
+
+        // Slide right past obstacles, keeping to the left half of the screen.
+        // A full-width portrait strip can leave space beside Back instead.
+        foreach (var start in new[] { preferred, new Vector2(32, bottom), new Vector2(208, above) })
+        {
+            if (start.Y < screen.Size.Y / 2 || start.Y > bottom) continue;
+            var slot = new Rect2(start, size);
+            foreach (var rect in occupied)
+                if (slot.Intersects(rect)) slot.Position = new Vector2(rect.End.X, start.Y);
+            if (slot.End.X > screen.Size.X / 2) continue;
+            preferred = slot.Position;
+            break;
+        }
+        toggle.Size = size;
+        toggle.Position = preferred.Round();
     }
 
     private static void StyleToggle(CheckButton toggle)
     {
         toggle.MouseDefaultCursorShape = Control.CursorShape.PointingHand;
-        toggle.AddThemeFontSizeOverride("font_size", 22);
+        toggle.AddThemeFontSizeOverride("font_size", 26);
         toggle.AddThemeConstantOverride("h_separation", 16);
         toggle.AddThemeConstantOverride("outline_size", 4);
         toggle.AddThemeColorOverride("font_outline_color", new Color("211A16"));
-        // CheckButton has separate hover_pressed styling. Keep every background
-        // identical so selection never turns the whole row into a pressed button.
+        // Match the dark, translucent backing and gold titles on character select.
         foreach (var state in new[] { "normal", "hover", "pressed", "hover_pressed", "disabled" })
         {
-            toggle.AddThemeStyleboxOverride(state, new StyleBoxEmpty
+            var hover = state.StartsWith("hover");
+            var background = new StyleBoxFlat
             {
-                ContentMarginLeft = 8, ContentMarginRight = 8,
+                BgColor = new Color(hover ? "12100DCC" : "00000088"),
+                ContentMarginLeft = 20, ContentMarginRight = 20,
                 ContentMarginTop = 10, ContentMarginBottom = 10,
-            });
+            };
+            background.SetCornerRadiusAll(10);
+            toggle.AddThemeStyleboxOverride(state, background);
             toggle.AddThemeColorOverride($"font_{(state == "normal" ? "" : state + "_")}color",
-                new Color(state == "disabled" ? "8C8478" : state.StartsWith("hover") ? "FFF0D2" : "D6C9AF"));
+                new Color(state == "disabled" ? "8C8478" : hover ? "FFF0D2" : state == "pressed" ? "F6CE55" : "E7E2D8"));
         }
         toggle.AddThemeColorOverride("font_focus_color", new Color("FFF0D2"));
-        toggle.AddThemeStyleboxOverride("focus", new StyleBoxEmpty());
+        var focus = new StyleBoxFlat { DrawCenter = false, BorderColor = new Color("EAC477") };
+        focus.SetCornerRadiusAll(10);
+        focus.SetBorderWidthAll(2);
+        toggle.AddThemeStyleboxOverride("focus", focus);
         foreach (var enabled in new[] { false, true })
         foreach (var disabled in new[] { false, true })
         {
