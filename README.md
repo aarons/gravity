@@ -45,8 +45,10 @@ Custom runs use the same switch, including runs with Sealed Deck. The choice sta
 with the run when saving, loading, or reconnecting; no Gravity modifier is needed.
 The custom-run switch also supports scrolling character lists added by BaseLib.
 
-Open **Mods → Gravity** to configure new runs. If you use RitsuLib,
-select **Gravity** in its mod settings list to open the same controls.
+To configure new runs, open **Settings → General** from the main menu.
+Scroll to **Modding**, click **Mod Settings**, then select **Gravity** under
+**Installed Mods**. With RitsuLib, you can also open **Mod Configuration → Gravity**
+from the main menu.
 
 On beta v0.115.0, Gravity uses the game's mod storage for preferences, viewed
 maps, and remembered co-op settings. The first time each file is needed, Gravity
