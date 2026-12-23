@@ -9,8 +9,9 @@
   "map.progress.unrestricted": "Rencontres effectuées dans cet acte. Aucune condition pour débloquer le boss.",
   "settings.open": "Ouvrir les paramètres d’apparence de Gravity.",
   "settings.title": "Paramètres de Gravity",
+  "settings.enabled": "Activer Gravity",
   "settings.encounters": "Combien de rencontres faut-il pour débloquer le boss ?",
-  "settings.next_run": "Les changements s’appliquent aux nouvelles parties. En coop, les paramètres de l’hôte sont utilisés.",
+  "settings.next_run": "Les changements s’appliquent aux nouvelles parties. En coop, c’est l’hôte qui choisit.",
   "settings.color": "Couleur de surbrillance",
   "settings.reset_color": "Rétablir le doré",
   "settings.pulse": "Pulsation des rencontres",
@@ -20,7 +21,7 @@
   "settings.done": "Terminé",
   "settings.save_error": "Impossible d’enregistrer les paramètres. Veuillez réessayer.",
   "settings.sync_warning": "Impossible de synchroniser les paramètres de Gravity avec ceux de l’hôte. Vous pouvez continuer à jouer, mais vos paramètres peuvent différer. Essayez de vous reconnecter.",
-  "settings.off": "Désactivé",
+  "settings.off": "Désactivée",
   "settings.percent": "{0} %",
   "settings.appearance_title": "Apparence de Gravity",
   "settings.lock_encounters": "Verrouiller les rencontres normales dès que le boss est débloqué",
@@ -28,6 +29,6 @@
   "settings.encounters_default": "Après 15 rencontres - Par défaut dans le jeu",
   "settings.encounters_all": "Après toutes les rencontres - Une très longue partie",
   "settings.encounters_custom": "Après un nombre de rencontres personnalisé",
-  "settings.custom_hint": "Choisir un nombre supérieur aux rencontres disponibles n’en ajoute pas : il faudra simplement toutes les faire.",
+  "settings.custom_hint": "Si vous demandez plus de rencontres qu’il n’y en a, le jeu n’en ajoute pas. Il faudra simplement toutes les faire.",
   "settings.custom_range": "0–999"
 }

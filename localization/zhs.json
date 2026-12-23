@@ -9,6 +9,7 @@
   "map.progress.unrestricted": "本幕已进入的遭遇数。首领无解锁要求。",
   "settings.open": "打开 Gravity 外观设置。",
   "settings.title": "Gravity 设置",
+  "settings.enabled": "启用 Gravity",
   "settings.encounters": "进入多少次遭遇后解锁首领？",
   "settings.next_run": "设置更改将在新一局游戏中生效。联机游戏使用房主的设置。",
   "settings.color": "高亮颜色",

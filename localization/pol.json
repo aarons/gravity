@@ -9,8 +9,9 @@
   "map.progress.unrestricted": "Odwiedzone spotkania w tym akcie. Boss nie wymaga odblokowania.",
   "settings.open": "Otwórz ustawienia wyglądu Gravity.",
   "settings.title": "Ustawienia Gravity",
+  "settings.enabled": "Włącz Gravity",
   "settings.encounters": "Ile spotkań potrzeba do odblokowania bossa?",
-  "settings.next_run": "Zmiany ustawień obowiązują od nowej rozgrywki. W trybie współpracy używane są ustawienia gospodarza.",
+  "settings.next_run": "Zmiany dotyczą nowych rozgrywek. W trybie współpracy decyduje gospodarz.",
   "settings.color": "Kolor podświetlenia",
   "settings.reset_color": "Przywróć złoty",
   "settings.pulse": "Pulsowanie spotkań",
@@ -28,6 +29,6 @@
   "settings.encounters_default": "Po 15 spotkaniach - Domyślne ustawienie gry",
   "settings.encounters_all": "Po wszystkich spotkaniach - Bardzo długa rozgrywka",
   "settings.encounters_custom": "Po wybranej liczbie spotkań",
-  "settings.custom_hint": "Liczba większa niż liczba dostępnych spotkań nie doda nowych — trzeba będzie po prostu odwiedzić wszystkie.",
+  "settings.custom_hint": "Jeśli ustawisz więcej spotkań, niż jest na mapie, gra nie doda nowych. Trzeba będzie odwiedzić wszystkie.",
   "settings.custom_range": "0–999"
 }

@@ -9,8 +9,9 @@
   "map.progress.unrestricted": "Besuchte Begegnungen in diesem Akt. Der Boss muss nicht freigeschaltet werden.",
   "settings.open": "Darstellungseinstellungen von Gravity öffnen.",
   "settings.title": "Gravity-Einstellungen",
+  "settings.enabled": "Gravity aktivieren",
   "settings.encounters": "Wie viele Begegnungen sind nötig, um den Boss freizuschalten?",
-  "settings.next_run": "Änderungen gelten ab dem nächsten Durchlauf. Im Koop-Spiel gelten die Einstellungen des Hosts.",
+  "settings.next_run": "Änderungen gelten für neue Durchläufe. Im Koop-Spiel entscheidet der Host.",
   "settings.color": "Hervorhebungsfarbe",
   "settings.reset_color": "Auf Gold zurücksetzen",
   "settings.pulse": "Pulsierende Begegnungen",
@@ -28,6 +29,6 @@
   "settings.encounters_default": "Nach 15 Begegnungen - Spielstandard",
   "settings.encounters_all": "Nach allen Begegnungen - Ein sehr langer Durchlauf",
   "settings.encounters_custom": "Nach einer selbst gewählten Anzahl an Begegnungen",
-  "settings.custom_hint": "Eine höhere Zahl als die verfügbaren Begegnungen fügt keine weiteren hinzu. Du musst dann einfach alle besuchen.",
+  "settings.custom_hint": "Wählst du mehr Begegnungen, als verfügbar sind, kommen keine hinzu. Du musst dann alle besuchen.",
   "settings.custom_range": "0–999"
 }

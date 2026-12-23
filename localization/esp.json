@@ -9,8 +9,9 @@
   "map.progress.unrestricted": "Encuentros visitados en este acto. Sin requisitos para desbloquear al jefe.",
   "settings.open": "Abrir la configuración de apariencia de Gravity.",
   "settings.title": "Configuración de Gravity",
+  "settings.enabled": "Activar Gravity",
   "settings.encounters": "¿Cuántos encuentros se necesitan para desbloquear al jefe?",
-  "settings.next_run": "Los cambios de configuración se aplican a una nueva partida. En cooperativo se usa la configuración del anfitrión.",
+  "settings.next_run": "Los cambios se aplican a las nuevas partidas. En cooperativo, decide el anfitrión.",
   "settings.color": "Color de resaltado",
   "settings.reset_color": "Volver al dorado",
   "settings.pulse": "Pulso de los encuentros",
@@ -28,6 +29,6 @@
   "settings.encounters_default": "Después de 15 encuentros - Predeterminado del juego",
   "settings.encounters_all": "Después de todos los encuentros - Una partida muy larga",
   "settings.encounters_custom": "Después de una cantidad personalizada de encuentros",
-  "settings.custom_hint": "Elegir un número mayor que los encuentros disponibles no añadirá más, solo hará que tengas que visitarlos todos.",
+  "settings.custom_hint": "Si eliges más encuentros de los que hay, no se agregarán más. Solo tendrás que visitarlos todos.",
   "settings.custom_range": "0–999"
 }
