@@ -308,8 +308,10 @@ def main():
     selection.add_argument("--language", help="publish only this Steam language, without uploading shared content")
     selection.add_argument("--previews-only", action="store_true", help="reupload the shared gallery in filename order without content or listing updates")
     publish.add_argument("--dry-run", action="store_true", help="check and describe the frozen snapshot without Steam")
+    publish.add_argument("--no-watch", action="store_true", help="skip monitoring after publication")
     commands.add_parser("check")
     commands.add_parser("status")
+    commands.add_parser("watch")
     args = parser.parse_args()
     try:
         with workflow_lock(ROOT):
@@ -318,17 +320,25 @@ def main():
                 if build_args[:1] == ["--"]:
                     build_args = build_args[1:]
                 prepare(ROOT, build_args)
-            elif args.command == "status":
-                prepared, item, _ = check_snapshot(ROOT)
-                content = prepared / "content"
-                print("Prepared Gravity version:", read_json(content / "Gravity.json")["version"])
-                return moderation.status(item, content)
-            elif args.command == "release":
-                return release(ROOT, args)
-            else:
+                return 0
+            if args.command == "check":
                 check(ROOT)
                 print("Prepared release is intact and current.")
-        return 0
+                return 0
+            if args.command == "release":
+                result = release(ROOT, args)
+                if result or args.dry_run or args.language or args.previews_only or args.no_watch:
+                    return result
+                print("Steam publication completed. Checking Mega Crit moderation.")
+
+            # First publication assigns the item ID. Pin it and the content before unlocking.
+            prepared, item, _ = check_snapshot(ROOT)
+            content = prepared / "content"
+            print("Prepared Gravity version:", read_json(content / "Gravity.json")["version"])
+            if args.command == "status":
+                return moderation.status(item, content)
+            path = moderation.review_path(item, content)
+        return moderation.watch(item, path)
     except (ValueError, OSError, KeyError, subprocess.CalledProcessError) as error:
         print(f"Workshop {args.command} failed: {error}", file=sys.stderr)
         return 1

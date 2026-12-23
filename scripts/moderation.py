@@ -4,6 +4,10 @@ import hashlib
 from http.client import HTTPSConnection, HTTPException
 import json
 import sys
+import time
+
+HOST = "modstatus.megacrit.com"
+POLL_SECONDS = 30
 
 
 def content_key(content):
@@ -26,18 +30,47 @@ def content_key(content):
     return key.hexdigest()
 
 
-def status(item, content):
+def review_path(item, content):
     if item is None:
         raise ValueError("No Workshop item ID yet")
-    host = "modstatus.megacrit.com"
-    path = f"/v1/{item}-{content_key(content)}.json"
-    print(f"https://{host}{path}")
-    connection = HTTPSConnection(host, timeout=10)
+    return f"/v1/{item}-{content_key(content)}.json"
+
+
+def status(item, content):
+    path = review_path(item, content)
+    print(f"https://{HOST}{path}", flush=True)
+    return lookup(item, path)
+
+
+def watch(item, path):
+    print(f"https://{HOST}{path}")
+    print(f"Checking moderation every {POLL_SECONDS}s. Ctrl+C stops monitoring.", flush=True)
+    failures = 0
+    try:
+        while True:
+            start = time.monotonic()
+            print(time.strftime("[%H:%M:%S]"), end=" ", flush=True)
+            result = lookup(item, path)
+            sys.stdout.flush()
+            if result in (0, 3):
+                return result
+            failures = failures + 1 if result == 5 else 0
+            if failures >= 3:
+                print("Monitoring stopped after three lookup errors. Decision unknown.", file=sys.stderr)
+                return 5
+            time.sleep(max(0, POLL_SECONDS - (time.monotonic() - start)))
+    except KeyboardInterrupt:
+        print("\nStopped monitoring. The Workshop submission is unchanged.")
+        return 130
+
+
+def lookup(item, path):
+    connection = HTTPSConnection(HOST, timeout=10)
     try:
         connection.request("GET", path)
         response = connection.getresponse()
         if response.status == 404:
-            print("No review found for this exact content. Check the prepared version or try again later.")
+            print("No review recorded yet for this content.")
             return 4
         if response.status != 200:
             raise ValueError(f"HTTP {response.status}")
@@ -58,7 +91,7 @@ def status(item, content):
             print("Waiting for review.")
             return 2
         if state == "not-approved":
-            print("Not approved.")
+            print("Rejected.")
             if rules:
                 print("Workshop rules:", ", ".join(map(str, sorted(set(rules)))))
             print("https://megacrit.com/sts2-mod-rules/")

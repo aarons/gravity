@@ -155,8 +155,10 @@ conventions and changelog format.
 | `./update-localizations.sh --check` | Check translation structure and review freshness without edits or model calls. |
 | `./prepare.sh` | Update translations, validate, build, and freeze a release without publishing. |
 | `./release.sh --dry-run` | Verify and inspect the prepared release offline. |
-| `./release.sh` | Publish the prepared release to Steam Workshop. First publication is private. |
-| `./release.sh --status` | Check Mega Crit’s moderation decision for the prepared files without publishing. |
+| `./release.sh` | Publish to Steam Workshop and check moderation every 30 seconds. First publication is private. |
+| `./release.sh --no-watch` | Publish and exit without monitoring. |
+| `./release.sh --status` | Check moderation once without publishing. |
+| `./release.sh --watch` | Monitor the prepared files without publishing. Ctrl+C stops monitoring. |
 
 Update `Gravity.json`'s version and the bilingual changelog in
 `workshop/settings.json` together before preparing a release. Review the prepared

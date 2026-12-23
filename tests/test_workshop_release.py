@@ -230,6 +230,37 @@ class WorkshopReleaseTests(unittest.TestCase):
             status.assert_called_once_with("123456789", self.root / "workshop/prepared/content")
             run.assert_not_called()
 
+    def test_watch_after_first_publication_and_without_republishing(self):
+        item = self.root / "workshop/mod_id.txt"
+        item.unlink()
+        self.prepare()
+        def publish(*args, **kwargs):
+            item.write_text("123")
+            return subprocess.CompletedProcess([], 0)
+
+        def monitor(item_id, path):
+            with workflow.workflow_lock(self.root):
+                self.assertEqual(item_id, "123")
+                self.assertEqual(path, workflow.moderation.review_path("123", self.root / "workshop/prepared/content"))
+            return 3
+
+        with patch.object(workflow, "ROOT", self.root), patch.object(workflow.subprocess, "run", side_effect=publish) as run, \
+                patch.object(workflow.moderation, "watch", side_effect=monitor) as watch:
+            for command in ("release", "watch"):
+                with patch.object(sys, "argv", ["script", command]):
+                    self.assertEqual(workflow.main(), 3)
+            run.assert_called_once()
+            self.assertEqual(watch.call_count, 2)
+
+    def test_skip_monitor_for_failed_targeted_and_opt_out_releases(self):
+        for flags, code in [([], 1), (["--dry-run"], 0), (["--language", "japanese"], 0),
+                            (["--previews-only"], 0), (["--no-watch"], 0)]:
+            with patch.object(sys, "argv", ["script", "release", *flags]), \
+                    patch.object(workflow, "ROOT", self.root), patch.object(workflow, "release", return_value=code), \
+                    patch.object(workflow.moderation, "watch") as watch:
+                self.assertEqual(workflow.main(), code)
+                watch.assert_not_called()
+
     def test_release_only_launches_prebuilt_publisher_and_forwards_language(self):
         self.prepare()
         with patch.object(workflow.subprocess, "run", return_value=subprocess.CompletedProcess([], 1)) as run:

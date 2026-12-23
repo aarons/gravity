@@ -3,7 +3,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
-from unittest.mock import patch
+from unittest.mock import call, patch
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
@@ -25,6 +25,24 @@ class ModerationTests(unittest.TestCase):
         (self.content / "linked").symlink_to(self.content / "Gravity.dll")
         with self.assertRaisesRegex(ValueError, "Linked"):
             moderation.content_key(self.content)
+
+    @patch("moderation.time.sleep")
+    @patch("moderation.lookup")
+    def test_watch_tracks_same_upload_until_decision(self, lookup, sleep):
+        with patch("moderation.time.monotonic", side_effect=[0, 1, 30, 30, 60, 61, 90]):
+            lookup.side_effect = [4, 5, 2, 0]
+            self.assertEqual(moderation.watch("123", "/review"), 0)
+        self.assertEqual(lookup.call_args_list, [call("123", "/review")] * 4)
+        self.assertEqual(sleep.call_args_list, [call(29), call(30), call(29)])
+
+    @patch("moderation.time.sleep")
+    @patch("moderation.lookup")
+    def test_watch_stops_on_rejection_repeated_errors_or_interrupt(self, lookup, sleep):
+        for sequence, expected in [([3], 3), ([5, 5, 2, 5, 5, 5], 5), ([KeyboardInterrupt], 130)]:
+            lookup.side_effect = sequence
+            sleep.reset_mock()
+            self.assertEqual(moderation.watch("123", "/review"), expected)
+            self.assertEqual(sleep.call_count, len(sequence) - 1)
 
     @patch("moderation.HTTPSConnection")
     def test_review_states_and_errors(self, connect):

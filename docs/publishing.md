@@ -21,8 +21,10 @@ Update `Gravity.json`'s version and the bilingual `changeNote` in
 ./install.sh                    # Test locally; restart the game.
 ./prepare.sh                    # Update translations and freeze the release.
 ./release.sh --dry-run          # Inspect it offline.
-./release.sh                    # Publish with Steam running and signed in.
-./release.sh --status           # Check moderation for the prepared content.
+./release.sh                    # Publish with Steam running and signed in, then monitor.
+./release.sh --no-watch         # Publish without monitoring.
+./release.sh --status           # Check moderation once without publishing.
+./release.sh --watch            # Monitor without publishing.
 ```
 
 Use the same MSBuild game-path overrides with preparation as with installation.
@@ -50,14 +52,22 @@ keeps it private.
 
 ## Moderation
 
-After uploading, run `./release.sh --status` before preparing another version.
-The command verifies the frozen snapshot and queries Mega Crit using the item ID
-and [content hash](https://github.com/megacrit/sts2-mod-uploader/blob/main/src/ContentKey.cs).
-It works after source edits and needs no Steam connection. Once you prepare a
-new version, the command checks that version even if you have not uploaded it.
+After a successful full release, the script checks Mega Crit immediately and
+every 30 seconds until approval or rejection. Each check prints a timestamp.
+Missing reviews and waiting reviews both keep the monitor running. Three
+consecutive lookup errors stop it with the decision unknown. Press Ctrl+C
+to stop monitoring (exit 130) without affecting the upload. Dry runs,
+language-only updates and gallery-only updates skip monitoring.
 
-Exit codes are 0 for approved, 2 for waiting, 3 for rejected (with any rule
-numbers), and 4 for no matching review. Local errors return 1 and lookup errors
+Use `./release.sh --watch` to resume or `./release.sh --status` for a single check.
+Both commands verify the frozen snapshot and query Mega Crit using the item ID
+and [content hash](https://github.com/megacrit/sts2-mod-uploader/blob/main/src/ContentKey.cs).
+They work after source edits and need no Steam connection. A running monitor
+stays on the original upload even if you prepare another version. A new check
+uses the latest prepared version even if you have not uploaded it.
+
+Moderation exit codes are 0 for approved, 2 for waiting (single check), 3 for rejected
+(with any rule numbers), and 4 for no matching review (single check). Local errors return 1 and lookup errors
 return 5. A successful Steam upload alone does not establish approval.
 
 ## Retries and recovery
